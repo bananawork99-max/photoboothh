@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Photo Booth</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main class="container">
+
+  <h1>PHOTO BOOTH</h1>
+  <p class="subtitle">CAPTURE YOUR BEAUTIFUL MOMENTS</p>
+
+  <video id="camera" autoplay playsinline></video>
+
+  <div class="photo-frame">
+    <img id="photo" alt="Hasil foto" hidden>
+    <p id="photoPlaceholder">Your Photo Will Appear Here</p>
+    <h3>PHOTO BOOTH ♥</h3>
+  </div>
+
+  <button id="openCamera">BUKA KAMERA</button>
+  <button id="takePhoto">AMBIL FOTO 📸</button>
+  <button id="retake" class="dark">FOTO ULANG</button>
+  <button id="download" class="dark">DOWNLOAD FOTO</button>
+
+  <section class="location">
+    <h2>📍 Bagikan Lokasi</h2>
+    <p>Lokasi hanya dibagikan jika kamu menyetujuinya.</p>
+
+    <label>
+      <input type="checkbox" id="consent">
+      Saya setuju membagikan lokasi GPS saya.
+    </label>
+
+    <button id="shareLocation">BAGIKAN LOKASI</button>
+
+    <p id="status">Belum ada lokasi yang dibagikan.</p>
+    <p id="coordinates"></p>
+    <a id="map" target="_blank" rel="noopener"></a>
+  </section>
+
+</main>
+
+<script>
+const camera = document.getElementById("camera");
+const photo = document.getElementById("photo");
+const placeholder = document.getElementById("photoPlaceholder");
+
+let stream = null;
+let photoData = null;
+
+document.getElementById("openCamera").onclick = async () => {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user" },
+      audio: false
+    });
+
+    camera.srcObject = stream;
+    await camera.play();
+
+  } catch (error) {
+    alert("Kamera tidak dapat dibuka: " + error.message);
+  }
+};
+
+document.getElementById("takePhoto").onclick = () => {
+  if (!stream) {
+    alert("Buka kamera terlebih dahulu.");
+    return;
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = camera.videoWidth;
+  canvas.height = camera.videoHeight;
+
+  const ctx = canvas.getContext("2d");
+  ctx.translate(canvas.width, 0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(camera, 0, 0);
+
+  photoData = canvas.toDataURL("image/jpeg", 0.9);
+  photo.src = photoData;
+  photo.hidden = false;
+  placeholder.hidden = true;
+
+  stream.getTracks().forEach(track => track.stop());
+  stream = null;
+};
+
+document.getElementById("retake").onclick = () => {
+  photoData = null;
+  photo.hidden = true;
+  placeholder.hidden = false;
+};
+
+document.getElementById("download").onclick = () => {
+  if (!photoData) {
+    alert("Ambil foto terlebih dahulu.");
+    return;
+  }
+
+  const link = document.createElement("a");
+  link.href = photoData;
+  link.download = "photo-booth.jpg";
+  link.click();
+};
+
+document.getElementById("shareLocation").onclick = () => {
+  const status = document.getElementById("status");
+  const coordinates = document.getElementById("coordinates");
+  const map = document.getElementById("map");
+
+  if (!document.getElementById("consent").checked) {
+    status.textContent = "Silakan setujui pembagian lokasi terlebih dahulu.";
+    return;
+  }
+
+  if (!navigator.geolocation) {
+    status.textContent = "GPS tidak didukung browser.";
+    return;
+  }
+
+  status.textContent = "Meminta izin GPS...";
+
+  navigator.geolocation.getCurrentPosition(
+    position => {
+      const lat = position.coords.latitude;
+      const lon = position.coords.longitude;
+
+      coordinates.textContent =
+        "Latitude: " + lat + " | Longitude: " + lon;
+
+      map.href = `https://www.google.com/maps?q=${lat},${lon}`;
+      map.textContent = "BUKA GOOGLE MAPS";
+
+      status.textContent = "Lokasi berhasil ditemukan.";
+    },
+    error => {
+      status.textContent = "Lokasi gagal diperoleh: " + error.message;
+    },
+    {
+      enableHighAccuracy: true,
+      timeout: 15000,
+      maximumAge: 0
+    }
+  );
+};
+</script>
+
+</body>
+</html>
