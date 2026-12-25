@@ -1,32 +1,51 @@
-const nameInput = document.getElementById("boothName");
-const timerInput = document.getElementById("countdown");
-const countInput = document.getElementById("photoCount");
-const saveBtn = document.getElementById("saveBtn");
+document.addEventListener("DOMContentLoaded", function () {
+  const nama = document.getElementById("boothName");
+  const timer = document.getElementById("countdown");
+  const jumlah = document.getElementById("photoCount");
+  const tombol = document.getElementById("saveBtn");
 
-const saved = JSON.parse(
-  localStorage.getItem("boothSettings") || "{}"
-);
-
-nameInput.value = saved.name || "Korean Photo Booth";
-timerInput.value = saved.timer || 3;
-countInput.value = saved.count || 4;
-
-saveBtn.addEventListener("click", function () {
-  if (!timerInput.reportValidity() ||
-      !countInput.reportValidity()) {
+  if (!nama || !timer || !jumlah || !tombol) {
+    alert("ID pada admin.html tidak sesuai.");
     return;
   }
 
-  const settings = {
-    name: nameInput.value.trim() || "Korean Photo Booth",
-    timer: Number(timerInput.value),
-    count: Number(countInput.value)
-  };
+  const status = document.createElement("p");
+  status.style.textAlign = "center";
+  tombol.insertAdjacentElement("afterend", status);
 
-  localStorage.setItem(
-    "boothSettings",
-    JSON.stringify(settings)
-  );
+  try {
+    const data = JSON.parse(
+      localStorage.getItem("boothSettings") || "{}"
+    );
 
-  alert("Pengaturan berhasil disimpan!");
+    nama.value = data.name || "Korean Photo Booth";
+    timer.value = data.timer || 3;
+    jumlah.value = data.count || 4;
+  } catch (error) {
+    status.textContent = "Pengaturan lama gagal dibaca.";
+  }
+
+  tombol.addEventListener("click", function () {
+    if (!timer.reportValidity() ||
+        !jumlah.reportValidity()) return;
+
+    const pengaturan = {
+      name: nama.value.trim() || "Korean Photo Booth",
+      timer: Number(timer.value),
+      count: Number(jumlah.value)
+    };
+
+    try {
+      localStorage.setItem(
+        "boothSettings",
+        JSON.stringify(pengaturan)
+      );
+
+      status.textContent = "Pengaturan berhasil disimpan!";
+      status.style.color = "green";
+    } catch (error) {
+      status.textContent = "Gagal menyimpan pengaturan.";
+      status.style.color = "red";
+    }
+  });
 });
