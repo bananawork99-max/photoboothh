@@ -180,7 +180,7 @@ shoot.onclick = async () => {
   ctx.fillStyle = color === "#ffffff" ? "#48343c" : "#ffffff";
   ctx.textAlign = "center";
   ctx.font = "bold 28px Georgia";
-  ctx.fillText("PHOTO BOOTH", result.width / 2, 40);
+  ctx.fillText(boothName, result.width / 2, 40);
   for (let i = 0; i < 4; i++) {
     statusText.textContent = "Foto " + (i + 1) + "/4";
     for (let n = 3; n > 0; n--) {
