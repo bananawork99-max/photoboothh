@@ -125,6 +125,17 @@ const count = document.getElementById("count");
 const frames = document.querySelectorAll(".frame");
 let color = "#f4b8ce";
 let stream;
+  const settings = JSON.parse(
+  localStorage.getItem("boothSettings") || "{}"
+);
+
+const boothName = settings.name || "Photo Booth";
+const countdownTime = Number(settings.timer) || 3;
+const photoTotal = Number(settings.count) || 4;
+
+document.getElementById("boothTitle").textContent = boothName;
+
+shoot.textContent = "Ambil " + photoTotal + " Foto";
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 frames.forEach(btn => {
