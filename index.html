@@ -3,153 +3,209 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My Photo Booth</title>
-<link rel="stylesheet" href="style.css">
+<title>My Korean Photo Booth</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px;
+  background: #f9e7ed;
+  color: #48343c;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+.booth {
+  max-width: 440px;
+  margin: auto;
+  padding: 22px;
+  background: #fffafa;
+  border-radius: 28px;
+  box-shadow: 0 8px 30px #ae81952b;
+}
+h1 {
+  font-family: Georgia, serif;
+  font-size: 34px;
+  margin: 8px 0;
+}
+.subtitle {
+  font-size: 11px;
+  letter-spacing: 4px;
+  color: #946d7d;
+  margin-bottom: 22px;
+}
+.camera {
+  position: relative;
+  background: #30272b;
+  border-radius: 18px;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+}
+video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+#count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: white;
+  font-size: 72px;
+  font-weight: bold;
+  text-shadow: 0 2px 12px #0008;
+}
+button {
+  border: 0;
+  border-radius: 30px;
+  padding: 14px 20px;
+  background: #df8eaa;
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+  margin: 5px;
+}
+button:disabled { opacity: .5; }
+.frames {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin: 12px 0;
+}
+.frame {
+  width: 34px;
+  height: 34px;
+  border: 2px solid #bba8b0;
+  padding: 0;
+}
+.frame.active {
+  outline: 2px solid #916579;
+  outline-offset: 3px;
+}
+#result {
+  width: 100%;
+  max-width: 200px;
+  margin: 18px auto;
+}
+[hidden] { display: none !important; }
+</style>
 </head>
 <body>
-
-<main class="container">
-
-  <h1>PHOTO BOOTH</h1>
-  <p class="subtitle">CAPTURE YOUR BEAUTIFUL MOMENTS</p>
-
-  <video id="camera" autoplay playsinline></video>
-
-  <div class="photo-frame">
-    <img id="photo" alt="Hasil foto" hidden>
-    <p id="photoPlaceholder">Your Photo Will Appear Here</p>
-    <h3>PHOTO BOOTH ♥</h3>
+<main class="booth">
+  <h1>Photo Booth</h1>
+  <div class="subtitle">KOREAN STUDIO</div>
+  <div class="camera">
+    <video id="camera" autoplay playsinline muted></video>
+    <div id="count"></div>
   </div>
-
-  <button id="openCamera">BUKA KAMERA</button>
-  <button id="takePhoto">AMBIL FOTO 📸</button>
-  <button id="retake" class="dark">FOTO ULANG</button>
-  <button id="download" class="dark">DOWNLOAD FOTO</button>
-
-  <section class="location">
-    <h2>📍 Bagikan Lokasi</h2>
-    <p>Lokasi hanya dibagikan jika kamu menyetujuinya.</p>
-
-    <label>
-      <input type="checkbox" id="consent">
-      Saya setuju membagikan lokasi GPS saya.
-    </label>
-
-    <button id="shareLocation">BAGIKAN LOKASI</button>
-
-    <p id="status">Belum ada lokasi yang dibagikan.</p>
-    <p id="coordinates"></p>
-    <a id="map" target="_blank" rel="noopener"></a>
-  </section>
-
+  <p id="status">Aktifkan kamera untuk mulai.</p>
+  <p>Pilih warna bingkai</p>
+  <div class="frames">
+    <button class="frame active" data-color="#f4b8ce"
+      style="background:#f4b8ce" aria-label="Pink"></button>
+    <button class="frame" data-color="#ffffff"
+      style="background:#ffffff" aria-label="Putih"></button>
+    <button class="frame" data-color="#222222"
+      style="background:#222222" aria-label="Hitam"></button>
+  </div>
+  <button id="open">Buka Kamera</button>
+  <button id="shoot" disabled>Ambil 4 Foto</button>
+  <canvas id="result" hidden></canvas>
+  <button id="download" hidden>Download Foto</button>
 </main>
-
 <script>
-const camera = document.getElementById("camera");
-const photo = document.getElementById("photo");
-const placeholder = document.getElementById("photoPlaceholder");
+const video = document.getElementById("camera");
+const statusText = document.getElementById("status");
+const openBtn = document.getElementById("open");
+const shoot = document.getElementById("shoot");
+const result = document.getElementById("result");
+const download = document.getElementById("download");
+const count = document.getElementById("count");
+const frames = document.querySelectorAll(".frame");
+let color = "#f4b8ce";
+let stream;
+const wait = ms => new Promise(r => setTimeout(r, ms));
 
-let stream = null;
-let photoData = null;
+frames.forEach(btn => {
+  btn.onclick = () => {
+    frames.forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    color = btn.dataset.color;
+  };
+});
 
-document.getElementById("openCamera").onclick = async () => {
+openBtn.onclick = async () => {
   try {
+    if (!navigator.mediaDevices?.getUserMedia)
+      throw new Error("Gunakan HTTPS");
     stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: "user" },
       audio: false
     });
-
-    camera.srcObject = stream;
-    await camera.play();
-
-  } catch (error) {
-    alert("Kamera tidak dapat dibuka: " + error.message);
+    video.srcObject = stream;
+    await video.play();
+    shoot.disabled = false;
+    openBtn.hidden = true;
+    statusText.textContent = "Kamera siap!";
+  } catch (e) {
+    statusText.textContent =
+      "Kamera gagal: " + e.name + " — " + e.message;
   }
 };
 
-document.getElementById("takePhoto").onclick = () => {
-  if (!stream) {
-    alert("Buka kamera terlebih dahulu.");
-    return;
-  }
-
-  const canvas = document.createElement("canvas");
-  canvas.width = camera.videoWidth;
-  canvas.height = camera.videoHeight;
-
-  const ctx = canvas.getContext("2d");
-  ctx.translate(canvas.width, 0);
-  ctx.scale(-1, 1);
-  ctx.drawImage(camera, 0, 0);
-
-  photoData = canvas.toDataURL("image/jpeg", 0.9);
-  photo.src = photoData;
-  photo.hidden = false;
-  placeholder.hidden = true;
-
-  stream.getTracks().forEach(track => track.stop());
-  stream = null;
-};
-
-document.getElementById("retake").onclick = () => {
-  photoData = null;
-  photo.hidden = true;
-  placeholder.hidden = false;
-};
-
-document.getElementById("download").onclick = () => {
-  if (!photoData) {
-    alert("Ambil foto terlebih dahulu.");
-    return;
-  }
-
-  const link = document.createElement("a");
-  link.href = photoData;
-  link.download = "photo-booth.jpg";
-  link.click();
-};
-
-document.getElementById("shareLocation").onclick = () => {
-  const status = document.getElementById("status");
-  const coordinates = document.getElementById("coordinates");
-  const map = document.getElementById("map");
-
-  if (!document.getElementById("consent").checked) {
-    status.textContent = "Silakan setujui pembagian lokasi terlebih dahulu.";
-    return;
-  }
-
-  if (!navigator.geolocation) {
-    status.textContent = "GPS tidak didukung browser.";
-    return;
-  }
-
-  status.textContent = "Meminta izin GPS...";
-
-  navigator.geolocation.getCurrentPosition(
-    position => {
-      const lat = position.coords.latitude;
-      const lon = position.coords.longitude;
-
-      coordinates.textContent =
-        "Latitude: " + lat + " | Longitude: " + lon;
-
-      map.href = `https://www.google.com/maps?q=${lat},${lon}`;
-      map.textContent = "BUKA GOOGLE MAPS";
-
-      status.textContent = "Lokasi berhasil ditemukan.";
-    },
-    error => {
-      status.textContent = "Lokasi gagal diperoleh: " + error.message;
-    },
-    {
-      enableHighAccuracy: true,
-      timeout: 15000,
-      maximumAge: 0
+shoot.onclick = async () => {
+  if (!video.videoWidth) return;
+  shoot.disabled = true;
+  download.hidden = true;
+  result.hidden = true;
+  frames.forEach(b => b.disabled = true);
+  const ctx = result.getContext("2d");
+  const w = 480, h = 360, gap = 18, top = 60;
+  result.width = w + gap * 2;
+  result.height = top + (h + gap) * 4 + 38;
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, result.width, result.height);
+  ctx.fillStyle = color === "#ffffff" ? "#48343c" : "#ffffff";
+  ctx.textAlign = "center";
+  ctx.font = "bold 28px Georgia";
+  ctx.fillText("PHOTO BOOTH", result.width / 2, 40);
+  for (let i = 0; i < 4; i++) {
+    statusText.textContent = "Foto " + (i + 1) + "/4";
+    for (let n = 3; n > 0; n--) {
+      count.textContent = n;
+      await wait(1000);
     }
-  );
+    count.textContent = "📸";
+    ctx.save();
+    ctx.translate(gap + w, top + i * (h + gap));
+    ctx.scale(-1, 1);
+    const vw = video.videoWidth, vh = video.videoHeight;
+    const sw = Math.min(vw, vh * w / h);
+    const sh = sw * h / w;
+    ctx.drawImage(video, (vw-sw)/2, (vh-sh)/2,
+      sw, sh, 0, 0, w, h);
+    ctx.restore();
+    await wait(500);
+    count.textContent = "";
+  }
+  ctx.fillStyle = color === "#ffffff" ? "#48343c" : "#ffffff";
+  ctx.font = "18px Georgia";
+  ctx.fillText(new Date().toLocaleDateString("id-ID"),
+    result.width / 2, result.height - 12);
+  result.hidden = false;
+  download.hidden = false;
+  shoot.disabled = false;
+  frames.forEach(b => b.disabled = false);
+  statusText.textContent = "Foto selesai! Bisa foto ulang.";
+};
+
+download.onclick = () => {
+  const a = document.createElement("a");
+  a.download = "korean-photobooth.png";
+  a.href = result.toDataURL("image/png");
+  a.click();
 };
 </script>
-
 </body>
 </html>
